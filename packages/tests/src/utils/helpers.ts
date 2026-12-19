@@ -13,6 +13,7 @@ export const SHADCN_CLI_PATH = path.join(
   "../../../shadcn/dist/index.js"
 )
 const TEMPLATES_DIR = path.join(__dirname, "../../../../templates")
+const ROOT_PACKAGE_JSON_PATH = path.join(__dirname, "../../../../package.json")
 
 export function getRegistryUrl() {
   return process.env.REGISTRY_URL || "http://localhost:4000/r"
@@ -26,6 +27,19 @@ export async function createFixtureTestDirectory(fixtureName: string) {
 
   await fs.ensureDir(testDir)
   await fs.copy(fixturePath, testDir)
+
+  // pnpm picks its version from the nearest package.json, which is the
+  // fixture's, so pin the repo's version there instead of the global one.
+  const packageJsonPath = path.join(testDir, "package.json")
+  if (await fs.pathExists(packageJsonPath)) {
+    const { packageManager } = await fs.readJson(ROOT_PACKAGE_JSON_PATH)
+    const packageJson = await fs.readJson(packageJsonPath)
+    await fs.writeJson(
+      packageJsonPath,
+      { packageManager, ...packageJson },
+      { spaces: 2 }
+    )
+  }
 
   return testDir
 }
